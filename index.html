@@ -767,26 +767,44 @@
         entries.forEach((item, index) => {
           item.originalOrder = index;
         });
-
+  
         entries.sort((a, b) => {
+          const aPreprint = (a.pubstate || "").toLowerCase() === "preprint";
+          const bPreprint = (b.pubstate || "").toLowerCase() === "preprint";
+
+          // Put all preprints first
+          if (aPreprint !== bPreprint) {
+            return aPreprint ? -1 : 1;
+          }
+
+          // Within each group, sort by year in descending order
           const yearA = parseInt(a.year || "0", 10);
           const yearB = parseInt(b.year || "0", 10);
           if (yearA !== yearB) return yearB - yearA;
-          return a.originalOrder - b.originalOrder; // preserve the order within each year from pubs.bib
+
+          // Preserve the order within the same year from pubs.bib
+          return a.originalOrder - b.originalOrder;
         });
 
         container.innerHTML = "";
-        let currentYear = null;
+        let currentGroup = null;
         let currentList = null;
 
         entries.forEach(item => {
-          const year = item.year || "Other";
-          if (year !== currentYear) {
-            currentYear = year;
-            const yearHeader = document.createElement("div");
-            yearHeader.className = "pub-year";
-            yearHeader.textContent = year;
-            container.appendChild(yearHeader);
+          const isPreprint =
+            (item.pubstate || "").toLowerCase() === "preprint";
+
+          const group = isPreprint
+            ? "Preprints"
+            : (item.year || "Other");
+
+          if (group !== currentGroup) {
+            currentGroup = group;
+
+            const groupHeader = document.createElement("div");
+            groupHeader.className = "pub-year";
+            groupHeader.textContent = group;
+            container.appendChild(groupHeader);
 
             currentList = document.createElement("ol");
             currentList.className = "publications";
